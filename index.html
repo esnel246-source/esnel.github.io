@@ -1,0 +1,2083 @@
+<!--
+╔══════════════════════════════════════════════════════════════╗
+║              OTRO LADO SALÓN — Heritage Ecosystem           ║
+║              Premium Barbershop Booking Platform             ║
+╚══════════════════════════════════════════════════════════════╝
+
+🔧 CONFIGURATION REQUIRED:
+
+1. Google OAuth:
+   - Get client ID from: https://console.cloud.google.com/
+   - Replace 'YOUR_GOOGLE_CLIENT_ID' on line ~890
+
+2. Firebase (Optional for cloud sync):
+   - Create project at https://console.firebase.google.com/
+   - Add config object as needed
+
+3. Admin Email:
+   - Update ADMIN_EMAILS array on line ~900 with actual email
+
+4. AgendaPro URL:
+   - Verify booking URL is current (line ~55 in salon-data)
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Otro Lado Salón — Barbería premium en Santiago, Chile. Cortes clásicos, fades, color y más. Reserva tu hora online.">
+  <meta name="keywords" content="barbería, barbershop, Santiago, Chile, cortes, fade, barba, Otro Lado Salón">
+  <meta name="author" content="Otro Lado Salón">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:title" content="Otro Lado Salón — Barbería Premium">
+  <meta property="og:description" content="Donde el estilo clásico encuentra la vanguardia. Reserva tu experiencia.">
+  <meta property="og:image" content="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <title>Otro Lado Salón — Barbería Premium Santiago</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png" type="image/png">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v4 Browser CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- Tailwind v4 Theme Config -->
+  <style type="text/tailwindcss">
+    @theme {
+      --color-void: #0A0A0A;
+      --color-charcoal: #1A1A1A;
+      --color-obsidian: #0D0D0D;
+      --color-cream: #F5E6CA;
+      --color-bronze: #A67C52;
+      --color-gold: #D4AF37;
+      --color-success: #2D5F3F;
+      --color-warning: #8B6914;
+      --color-glass: rgba(245, 230, 202, 0.05);
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Inter', sans-serif;
+    }
+  </style>
+
+  <!-- Critical Inline CSS -->
+  <style>
+    /* ═══════════════════════════════════════════
+       CSS CUSTOM PROPERTIES & BASE STYLES
+       ═══════════════════════════════════════════ */
+    :root {
+      --void: #0A0A0A;
+      --charcoal: #1A1A1A;
+      --obsidian: #0D0D0D;
+      --cream: #F5E6CA;
+      --bronze: #A67C52;
+      --gold: #D4AF37;
+      --success: #2D5F3F;
+      --warning: #8B6914;
+      --glass: rgba(245, 230, 202, 0.05);
+      --gradient-overlay: linear-gradient(180deg, rgba(10,10,10,0.6) 0%, rgba(10,10,10,0.92) 100%);
+      --text-xs: 0.64rem;
+      --text-sm: 0.8rem;
+      --text-base: 1rem;
+      --text-lg: 1.25rem;
+      --text-xl: 1.563rem;
+      --text-2xl: 1.953rem;
+      --text-3xl: 2.441rem;
+      --text-4xl: 3.052rem;
+    }
+
+    /* Smooth scrolling */
+    html {
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: var(--bronze) var(--void);
+    }
+
+    body {
+      background-color: var(--void);
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--void); }
+    ::-webkit-scrollbar-thumb { background: var(--bronze); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    /* ═══════════════════════════════════════════
+       TYPOGRAPHY
+       ═══════════════════════════════════════════ */
+    .font-display { font-family: 'Playfair Display', serif; }
+    .font-body { font-family: 'Inter', sans-serif; }
+
+    /* ═══════════════════════════════════════════
+       HERO SECTION
+       ═══════════════════════════════════════════ */
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url('https://i.postimg.cc/RVx9cLXp/Sillas-clasicas-en-una-barberia-vintage.png');
+      background-size: cover;
+      background-position: center;
+      will-change: transform;
+      transform: scale(1.1);
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--gradient-overlay);
+    }
+
+    /* ═══════════════════════════════════════════
+       STICKY NAVBAR
+       ═══════════════════════════════════════════ */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1rem 2rem;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      backdrop-filter: blur(0px);
+      background: transparent;
+    }
+
+    .navbar.scrolled {
+      padding: 0.5rem 2rem;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(166, 124, 82, 0.15);
+    }
+
+    .navbar-logo {
+      transition: all 0.4s ease;
+      width: 80px;
+      height: auto;
+    }
+
+    .navbar.scrolled .navbar-logo {
+      width: 50px;
+    }
+
+    /* ═══════════════════════════════════════════
+       SERVICE CARDS
+       ═══════════════════════════════════════════ */
+    .service-card {
+      background: linear-gradient(145deg, rgba(26,26,26,0.8) 0%, rgba(13,13,13,0.9) 100%);
+      border: 1px solid rgba(166, 124, 82, 0.12);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .service-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--bronze), transparent);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .service-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(166, 124, 82, 0.35);
+      box-shadow: 0 20px 60px rgba(166, 124, 82, 0.08);
+    }
+
+    .service-card:hover::before { opacity: 1; }
+
+    /* ═══════════════════════════════════════════
+       BARBER CARDS
+       ═══════════════════════════════════════════ */
+    .barber-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .barber-card:hover { transform: translateY(-8px) scale(1.02); }
+
+    .barber-img {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      filter: grayscale(60%) contrast(1.1);
+      transition: filter 0.6s ease, transform 0.6s ease;
+    }
+
+    .barber-card:hover .barber-img {
+      filter: grayscale(0%) contrast(1.05);
+      transform: scale(1.08);
+    }
+
+    .barber-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 2rem 1.5rem 1.5rem;
+      background: linear-gradient(to top, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.7) 60%, transparent 100%);
+      transform: translateY(30px);
+      transition: transform 0.4s ease;
+    }
+
+    .barber-card:hover .barber-info { transform: translateY(0); }
+
+    .barber-bio {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: all 0.4s ease 0.1s;
+    }
+
+    .barber-card:hover .barber-bio {
+      max-height: 100px;
+      opacity: 1;
+    }
+
+    /* ═══════════════════════════════════════════
+       BUTTONS
+       ═══════════════════════════════════════════ */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1rem 2.5rem;
+      background: linear-gradient(135deg, var(--bronze), var(--gold));
+      color: var(--void);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold), #E8C547);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      border-radius: inherit;
+    }
+
+    .btn-primary:hover::after { opacity: 1; }
+    .btn-primary span { position: relative; z-index: 1; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(212, 175, 55, 0.25); }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.75rem;
+      background: transparent;
+      color: var(--bronze);
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1.5px solid var(--bronze);
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+
+    .btn-outline:hover {
+      background: var(--bronze);
+      color: var(--void);
+      transform: translateY(-2px);
+    }
+
+    /* ═══════════════════════════════════════════
+       SECTION DECORATORS
+       ═══════════════════════════════════════════ */
+    .section-divider {
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--bronze), var(--gold));
+      margin: 0 auto 1rem;
+    }
+
+    .section-label {
+      font-family: 'Inter', sans-serif;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--bronze);
+      margin-bottom: 0.5rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       GLASSMORPHISM PANELS
+       ═══════════════════════════════════════════ */
+    .glass-panel {
+      background: rgba(26, 26, 26, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(166, 124, 82, 0.1);
+      border-radius: 16px;
+    }
+
+    /* ═══════════════════════════════════════════
+       ADMIN PANEL
+       ═══════════════════════════════════════════ */
+    .admin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(10, 10, 10, 0.97);
+      backdrop-filter: blur(30px);
+      overflow-y: auto;
+      padding: 2rem;
+    }
+
+    .admin-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: rgba(245, 230, 202, 0.05);
+      border: 1px solid rgba(166, 124, 82, 0.2);
+      border-radius: 8px;
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.3s;
+      outline: none;
+    }
+
+    .admin-input:focus { border-color: var(--gold); }
+
+    .admin-card {
+      background: rgba(26, 26, 26, 0.7);
+      border: 1px solid rgba(166, 124, 82, 0.1);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: border-color 0.3s;
+    }
+
+    .admin-card:hover { border-color: rgba(166, 124, 82, 0.3); }
+
+    /* ═══════════════════════════════════════════
+       MOBILE MENU
+       ═══════════════════════════════════════════ */
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(10, 10, 10, 0.98);
+      backdrop-filter: blur(30px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .mobile-menu.active { opacity: 1; pointer-events: all; }
+
+    .mobile-menu a {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--cream);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    .mobile-menu a:hover { color: var(--gold); }
+
+    /* ═══════════════════════════════════════════
+       ANIMATIONS
+       ═══════════════════════════════════════════ */
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+
+    .shimmer-text {
+      background: linear-gradient(90deg, var(--cream) 0%, var(--gold) 50%, var(--cream) 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s linear infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .float-anim { animation: float 6s ease-in-out infinite; }
+
+    /* Grain texture overlay */
+    .grain::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* ═══════════════════════════════════════════
+       FOCUS & ACCESSIBILITY
+       ═══════════════════════════════════════════ */
+    *:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    /* Skip to content */
+    .skip-link {
+      position: absolute;
+      top: -100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gold);
+      color: var(--void);
+      padding: 0.75rem 1.5rem;
+      border-radius: 0 0 8px 8px;
+      z-index: 999;
+      font-weight: 600;
+      transition: top 0.3s;
+    }
+
+    .skip-link:focus { top: 0; }
+
+    /* ═══════════════════════════════════════════
+       TOAST NOTIFICATIONS
+       ═══════════════════════════════════════════ */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .toast {
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transform: translateX(120%);
+      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      max-width: 350px;
+    }
+
+    .toast.show { transform: translateX(0); }
+    .toast-success { background: var(--success); color: var(--cream); border: 1px solid rgba(245, 230, 202, 0.1); }
+    .toast-warning { background: var(--warning); color: var(--cream); border: 1px solid rgba(245, 230, 202, 0.1); }
+    .toast-error { background: #6B1A1A; color: var(--cream); border: 1px solid rgba(245, 230, 202, 0.1); }
+
+    /* ═══════════════════════════════════════════
+       LOADING SCREEN
+       ═══════════════════════════════════════════ */
+    .loader-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: var(--void);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease;
+    }
+
+    .loader-screen.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-bar {
+      width: 120px;
+      height: 2px;
+      background: rgba(166, 124, 82, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loader-bar::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 40%;
+      background: linear-gradient(90deg, var(--bronze), var(--gold));
+      border-radius: 2px;
+      animation: loading 1s ease-in-out infinite;
+    }
+
+    @keyframes loading {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE UTILITIES
+       ═══════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .hero-logo-center { width: 180px !important; }
+      .hero-title { font-size: 2.2rem !important; }
+      .hero-subtitle { font-size: 1rem !important; }
+      .barber-info { transform: translateY(0); }
+      .barber-bio { max-height: 80px; opacity: 1; }
+      .navbar { padding: 0.75rem 1rem; }
+      .navbar.scrolled { padding: 0.5rem 1rem; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-title { font-size: 1.8rem !important; }
+    }
+  </style>
+</head>
+
+<body class="grain">
+
+  <!-- ═══════════════════════════════════════════
+       EMBEDDED SALON DATA (editable via admin)
+       ═══════════════════════════════════════════ -->
+  <script type="application/json" id="salon-data">
+  {
+    "services": [
+      {
+        "id": "srv_001",
+        "name": "Corte Clásico",
+        "description": "Corte tradicional con tijera y máquina, incluye lavado y styling",
+        "duration": "45 min",
+        "price": 15000,
+        "category": "haircut",
+        "icon": "✂️"
+      },
+      {
+        "id": "srv_002",
+        "name": "Fade Premium",
+        "description": "Degradado de precisión con navaja y detalle en contornos",
+        "duration": "50 min",
+        "price": 18000,
+        "category": "haircut",
+        "icon": "💈"
+      },
+      {
+        "id": "srv_003",
+        "name": "Barba Esculpida",
+        "description": "Perfilado y afeitado con toalla caliente y aceites esenciales",
+        "duration": "30 min",
+        "price": 12000,
+        "category": "beard",
+        "icon": "🪒"
+      },
+      {
+        "id": "srv_004",
+        "name": "Corte + Barba",
+        "description": "Combo completo: corte a elección más servicio de barba premium",
+        "duration": "75 min",
+        "price": 25000,
+        "category": "combo",
+        "icon": "👑"
+      },
+      {
+        "id": "srv_005",
+        "name": "Coloración",
+        "description": "Tinte profesional con productos premium, incluye asesoría de color",
+        "duration": "90 min",
+        "price": 35000,
+        "category": "color",
+        "icon": "🎨"
+      },
+      {
+        "id": "srv_006",
+        "name": "Diseño Capilar",
+        "description": "Líneas, patrones y diseños artísticos con razor art",
+        "duration": "60 min",
+        "price": 22000,
+        "category": "design",
+        "icon": "⚡"
+      }
+    ],
+    "barbers": [
+      {
+        "id": "barber_001",
+        "name": "Joaquín Roldán",
+        "specialty": "Cortes Clásicos",
+        "experience": 12,
+        "image": "https://i.postimg.cc/KvnLQzN8/image.webp",
+        "bio": "Maestro en cortes clásicos con tijera. Su precisión y atención al detalle lo convierten en el favorito de quienes buscan elegancia atemporal."
+      },
+      {
+        "id": "barber_002",
+        "name": "Gonzalo Veliz",
+        "specialty": "FadeMaster",
+        "experience": 8,
+        "image": "https://i.postimg.cc/bNjSGPhr/image.webp",
+        "bio": "Especialista en degradados imposibles. Cada fade es una obra de arte que fusiona técnica con creatividad sin igual."
+      },
+      {
+        "id": "barber_003",
+        "name": "Luckas Giordano",
+        "specialty": "Barbero Sculptor",
+        "experience": 10,
+        "image": "https://i.postimg.cc/Xq6qyftt/image.webp",
+        "bio": "Artista del cabello que esculpe cada corte como una pieza única. Experto en transformaciones completas y looks vanguardistas."
+      },
+      {
+        "id": "barber_004",
+        "name": "Dalton Cabezas",
+        "specialty": "Experto en Color",
+        "experience": 6,
+        "image": "https://i.postimg.cc/jS3jh0Bp/image.webp",
+        "bio": "Domina el arte del color como pocos. Sus técnicas de tintura y matizado crean resultados naturales y sorprendentes."
+      },
+      {
+        "id": "barber_005",
+        "name": "Esteban Serey",
+        "specialty": "Estilista Creativo",
+        "experience": 9,
+        "image": "https://i.postimg.cc/Vs9LVb3B/image.webp",
+        "bio": "Innovador nato que combina tendencias globales con estilo propio. Siempre un paso adelante en las últimas tendencias."
+      }
+    ],
+    "schedule": {
+      "weekday": { "open": "10:00", "close": "20:00" },
+      "saturday": { "open": "10:00", "close": "18:00" },
+      "sunday": "Cerrado"
+    },
+    "contact": {
+      "phone": "+56 9 3842 7651",
+      "email": "contacto@otroladosalon.cl",
+      "address": "Santiago, Chile",
+      "instagram": "@otroladosalon",
+      "agendapro": "https://otroladosalon.site.agendapro.com/cl/sucursal/422598"
+    }
+  }
+  </script>
+
+  <!-- ═══════════════════════════════════════════
+       LOADING SCREEN
+       ═══════════════════════════════════════════ -->
+  <div id="loader" class="loader-screen" aria-hidden="true">
+    <div class="text-center">
+      <img src="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png" alt="Otro Lado Salón" width="80" style="margin: 0 auto 1.5rem; opacity: 0.7;">
+      <div class="loader-bar"></div>
+    </div>
+  </div>
+
+  <!-- Skip to Content (Accessibility) -->
+  <a href="#services" class="skip-link">Saltar al contenido</a>
+
+  <!-- ═══════════════════════════════════════════
+       NAVIGATION BAR (Sticky)
+       ═══════════════════════════════════════════ -->
+  <nav class="navbar" id="navbar" role="navigation" aria-label="Navegación principal">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#hero" aria-label="Inicio">
+        <img src="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png"
+             alt="Otro Lado Salón Logo" class="navbar-logo">
+      </a>
+
+      <!-- Desktop Navigation -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#services" class="text-sm font-body text-cream/70 hover:text-gold transition-colors tracking-wider uppercase">Servicios</a>
+        <a href="#barbers" class="text-sm font-body text-cream/70 hover:text-gold transition-colors tracking-wider uppercase">Barberos</a>
+        <a href="#schedule" class="text-sm font-body text-cream/70 hover:text-gold transition-colors tracking-wider uppercase">Horario</a>
+        <a href="#contact" class="text-sm font-body text-cream/70 hover:text-gold transition-colors tracking-wider uppercase">Contacto</a>
+        <a href="https://otroladosalon.site.agendapro.com/cl/sucursal/422598" target="_blank" rel="noopener" class="btn-outline text-xs">
+          <span>Reservar</span>
+        </a>
+      </div>
+
+      <!-- Auth Area -->
+      <div class="hidden md:flex items-center gap-4">
+        <div id="google-signin"></div>
+        <button id="admin-toggle" class="hidden text-xs text-gold/70 hover:text-gold transition-colors tracking-wider uppercase cursor-pointer" onclick="toggleAdmin()">
+          ⚙️ Admin
+        </button>
+        <div id="user-avatar" class="hidden">
+          <img id="user-pic" src="" alt="User" class="w-8 h-8 rounded-full border border-bronze/30 object-cover">
+        </div>
+      </div>
+
+      <!-- Mobile Hamburger -->
+      <button id="mobile-toggle" class="md:hidden text-cream text-2xl cursor-pointer p-2" onclick="toggleMobileMenu()" aria-label="Menú">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6" class="hamburger-line-1"/>
+          <line x1="3" y1="12" x2="21" y2="12" class="hamburger-line-2"/>
+          <line x1="3" y1="18" x2="21" y2="18" class="hamburger-line-3"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu Overlay -->
+  <div id="mobile-menu" class="mobile-menu" role="dialog" aria-label="Menú móvil">
+    <button onclick="toggleMobileMenu()" class="absolute top-6 right-6 text-cream text-3xl cursor-pointer" aria-label="Cerrar menú">&times;</button>
+    <a href="#hero" onclick="toggleMobileMenu()">Inicio</a>
+    <a href="#services" onclick="toggleMobileMenu()">Servicios</a>
+    <a href="#barbers" onclick="toggleMobileMenu()">Barberos</a>
+    <a href="#schedule" onclick="toggleMobileMenu()">Horario</a>
+    <a href="#contact" onclick="toggleMobileMenu()">Contacto</a>
+    <a href="https://otroladosalon.site.agendapro.com/cl/sucursal/422598" target="_blank" rel="noopener" class="btn-primary mt-4" onclick="toggleMobileMenu()">
+      <span>Reservar Ahora</span>
+    </a>
+    <div id="google-signin-mobile" class="mt-4"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 1: HERO — Full Viewport
+       ═══════════════════════════════════════════ -->
+  <header id="hero" class="relative h-screen overflow-hidden flex items-center justify-center" role="banner">
+    <!-- Parallax Background -->
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-overlay" aria-hidden="true"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 text-center px-6 max-w-4xl mx-auto">
+      <!-- Centered Hero Logo -->
+      <img src="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png"
+           alt="Otro Lado Salón"
+           class="hero-logo hero-logo-center mx-auto mb-8"
+           width="240"
+           style="width: 240px; height: auto;">
+
+      <!-- Headline -->
+      <h1 class="hero-title font-display text-5xl md:text-6xl lg:text-7xl font-black leading-tight mb-6" style="color: var(--cream);">
+        Donde el Estilo<br>
+        <span class="shimmer-text">Se Hace Leyenda</span>
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="hero-subtitle font-body text-lg md:text-xl text-cream/60 max-w-xl mx-auto mb-10 font-light leading-relaxed">
+        Más que una barbería — una experiencia que honra la tradición
+        y abraza la vanguardia.
+      </p>
+
+      <!-- CTA Button -->
+      <a href="https://otroladosalon.site.agendapro.com/cl/sucursal/422598"
+         target="_blank" rel="noopener"
+         class="hero-cta btn-primary text-base">
+        <span>Reserva Tu Experiencia</span>
+      </a>
+
+      <!-- Scroll indicator -->
+      <div class="hero-scroll absolute bottom-8 left-1/2 -translate-x-1/2 float-anim">
+        <svg width="24" height="36" viewBox="0 0 24 36" fill="none" stroke="var(--bronze)" stroke-width="1.5" class="opacity-40">
+          <rect x="1" y="1" width="22" height="34" rx="11" />
+          <circle cx="12" cy="10" r="3" fill="var(--bronze)">
+            <animate attributeName="cy" values="10;22;10" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 2: SERVICES GRID
+       ═══════════════════════════════════════════ -->
+  <section id="services" class="py-20 md:py-28 relative" aria-labelledby="services-title">
+    <div class="max-w-7xl mx-auto px-6">
+      <!-- Section Header -->
+      <div class="text-center mb-16">
+        <p class="section-label">Lo que ofrecemos</p>
+        <h2 id="services-title" class="font-display text-4xl md:text-5xl font-black mb-4" style="color: var(--cream);">
+          Nuestros Servicios
+        </h2>
+        <div class="section-divider"></div>
+        <p class="mt-4 text-cream/50 font-light max-w-lg mx-auto">
+          Cada servicio es una experiencia diseñada para que salgas siendo la mejor versión de ti mismo.
+        </p>
+      </div>
+
+      <!-- Services Grid (rendered by JS) -->
+      <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 3: MASTER BARBERS
+       ═══════════════════════════════════════════ -->
+  <section id="barbers" class="py-20 md:py-28 relative" style="background: var(--charcoal);" aria-labelledby="barbers-title">
+    <!-- Subtle top gradient -->
+    <div class="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-void to-transparent pointer-events-none" aria-hidden="true"></div>
+
+    <div class="max-w-7xl mx-auto px-6 relative z-10">
+      <!-- Section Header -->
+      <div class="text-center mb-16">
+        <p class="section-label">Nuestro Equipo</p>
+        <h2 id="barbers-title" class="font-display text-4xl md:text-5xl font-black mb-4" style="color: var(--cream);">
+          Maestros Barberos
+        </h2>
+        <div class="section-divider"></div>
+        <p class="mt-4 text-cream/50 font-light max-w-lg mx-auto">
+          Artistas con años de experiencia dedicados a perfeccionar tu estilo.
+        </p>
+      </div>
+
+      <!-- Barbers Grid (rendered by JS) -->
+      <div id="barbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- Subtle bottom gradient -->
+    <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-void to-transparent pointer-events-none" aria-hidden="true"></div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 4: SCHEDULE & INFO
+       ═══════════════════════════════════════════ -->
+  <section id="schedule" class="py-20 md:py-28 relative" aria-labelledby="schedule-title">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center mb-16">
+        <p class="section-label">Planifica tu visita</p>
+        <h2 id="schedule-title" class="font-display text-4xl md:text-5xl font-black mb-4" style="color: var(--cream);">
+          Horario de Atención
+        </h2>
+        <div class="section-divider"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
+        <!-- Weekday -->
+        <div class="glass-panel p-8 text-center schedule-card">
+          <div class="text-3xl mb-3">📅</div>
+          <h3 class="font-display text-xl font-bold mb-2" style="color: var(--cream);">Lunes a Viernes</h3>
+          <p class="text-2xl font-display font-bold" style="color: var(--gold);" id="weekday-hours">10:00 — 20:00</p>
+        </div>
+
+        <!-- Saturday -->
+        <div class="glass-panel p-8 text-center schedule-card">
+          <div class="text-3xl mb-3">✨</div>
+          <h3 class="font-display text-xl font-bold mb-2" style="color: var(--cream);">Sábado</h3>
+          <p class="text-2xl font-display font-bold" style="color: var(--gold);" id="saturday-hours">10:00 — 18:00</p>
+        </div>
+
+        <!-- Sunday -->
+        <div class="glass-panel p-8 text-center schedule-card">
+          <div class="text-3xl mb-3">🌙</div>
+          <h3 class="font-display text-xl font-bold mb-2" style="color: var(--cream);">Domingo</h3>
+          <p class="text-2xl font-display font-bold" style="color: var(--bronze);" id="sunday-hours">Cerrado</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 5: BOOKING CTA
+       ═══════════════════════════════════════════ -->
+  <section id="cta" class="py-20 md:py-28 relative overflow-hidden" aria-labelledby="cta-title">
+    <!-- Background decoration -->
+    <div class="absolute inset-0 opacity-5" aria-hidden="true">
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-bronze"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full border border-gold"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] rounded-full border border-bronze"></div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-6 text-center relative z-10">
+      <p class="section-label">¿Listo?</p>
+      <h2 id="cta-title" class="font-display text-4xl md:text-6xl font-black mb-6 cta-title" style="color: var(--cream);">
+        Tu Próxima<br>
+        <span class="shimmer-text">Transformación</span><br>
+        Te Espera
+      </h2>
+      <p class="text-cream/50 font-light max-w-md mx-auto mb-10 text-lg">
+        Reserva online en segundos. Elige tu barbero, tu servicio y tu horario ideal.
+      </p>
+      <a href="https://otroladosalon.site.agendapro.com/cl/sucursal/422598"
+         target="_blank" rel="noopener"
+         class="btn-primary text-lg cta-button">
+        <span>Reservar en AgendaPro</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position:relative;z-index:1;">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 6: FOOTER
+       ═══════════════════════════════════════════ -->
+  <footer id="contact" class="py-16 border-t" style="border-color: rgba(166,124,82,0.15);" role="contentinfo" aria-label="Información de contacto">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+        <!-- Brand -->
+        <div class="md:col-span-1">
+          <img src="https://i.postimg.cc/bJ9c31sT/10b5a9fc-425a-4155-8780-7edcad560c3e.png"
+               alt="Otro Lado Salón" class="w-20 mb-4" loading="lazy">
+          <p class="text-cream/40 text-sm font-light leading-relaxed">
+            Donde el estilo clásico encuentra la vanguardia. Santiago, Chile.
+          </p>
+        </div>
+
+        <!-- Navigation -->
+        <div>
+          <h4 class="font-display text-lg font-bold mb-4" style="color: var(--bronze);">Navegación</h4>
+          <ul class="space-y-2">
+            <li><a href="#hero" class="text-cream/50 hover:text-cream transition-colors text-sm">Inicio</a></li>
+            <li><a href="#services" class="text-cream/50 hover:text-cream transition-colors text-sm">Servicios</a></li>
+            <li><a href="#barbers" class="text-cream/50 hover:text-cream transition-colors text-sm">Barberos</a></li>
+            <li><a href="#schedule" class="text-cream/50 hover:text-cream transition-colors text-sm">Horario</a></li>
+          </ul>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h4 class="font-display text-lg font-bold mb-4" style="color: var(--bronze);">Contacto</h4>
+          <ul class="space-y-2">
+            <!-- TODO: Update phone number -->
+            <li><a href="tel:+56938427651" class="text-cream/50 hover:text-cream transition-colors text-sm" id="footer-phone">+56 9 3842 7651</a></li>
+            <!-- TODO: Update email -->
+            <li><a href="mailto:contacto@otroladosalon.cl" class="text-cream/50 hover:text-cream transition-colors text-sm" id="footer-email">contacto@otroladosalon.cl</a></li>
+            <!-- TODO: Update address -->
+            <li class="text-cream/50 text-sm" id="footer-address">📍 Santiago, Chile</li>
+          </ul>
+        </div>
+
+        <!-- Social -->
+        <div>
+          <h4 class="font-display text-lg font-bold mb-4" style="color: var(--bronze);">Síguenos</h4>
+          <div class="flex gap-4">
+            <!-- TODO: Update Instagram URL -->
+            <a href="https://instagram.com/otroladosalon" target="_blank" rel="noopener" aria-label="Instagram"
+               class="w-10 h-10 rounded-full flex items-center justify-center border border-bronze/30 text-cream/50 hover:bg-bronze hover:text-void transition-all">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+              </svg>
+            </a>
+          </div>
+
+          <!-- Booking Button -->
+          <a href="https://otroladosalon.site.agendapro.com/cl/sucursal/422598"
+             target="_blank" rel="noopener"
+             class="btn-outline mt-6 text-xs inline-flex">
+            Reservar Online →
+          </a>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="pt-8 border-t flex flex-col md:flex-row items-center justify-between gap-4" style="border-color: rgba(166,124,82,0.1);">
+        <p class="text-cream/30 text-xs">
+          &copy; <span id="current-year"></span> Otro Lado Salón. Todos los derechos reservados.
+        </p>
+        <p class="text-cream/20 text-xs">
+          Hecho con ✦ en Santiago, Chile
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════
+       ADMIN PANEL (Hidden by default)
+       ═══════════════════════════════════════════ -->
+  <div id="admin-panel" class="admin-overlay hidden" role="dialog" aria-label="Panel de Administración">
+    <div class="max-w-4xl mx-auto">
+      <!-- Admin Header -->
+      <div class="flex items-center justify-between mb-10 sticky top-0 py-4 z-10" style="background: rgba(10,10,10,0.95); backdrop-filter: blur(20px);">
+        <div>
+          <h2 class="font-display text-3xl font-black" style="color: var(--gold);">Panel de Administración</h2>
+          <p class="text-cream/40 text-sm mt-1">Edita servicios, barberos y datos del salón</p>
+        </div>
+        <button onclick="closeAdmin()" class="btn-outline text-xs cursor-pointer" aria-label="Cerrar panel admin">
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <!-- TAB NAVIGATION -->
+      <div class="flex gap-2 mb-8 overflow-x-auto pb-2">
+        <button onclick="switchAdminTab('services')" class="admin-tab active px-5 py-2.5 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap" data-tab="services" style="background: var(--bronze); color: var(--void);">
+          ✂️ Servicios
+        </button>
+        <button onclick="switchAdminTab('barbers')" class="admin-tab px-5 py-2.5 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap" data-tab="barbers" style="background: transparent; color: var(--cream); border: 1px solid rgba(166,124,82,0.2);">
+          💈 Barberos
+        </button>
+        <button onclick="switchAdminTab('schedule')" class="admin-tab px-5 py-2.5 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap" data-tab="schedule" style="background: transparent; color: var(--cream); border: 1px solid rgba(166,124,82,0.2);">
+          📅 Horario
+        </button>
+        <button onclick="switchAdminTab('contact')" class="admin-tab px-5 py-2.5 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap" data-tab="contact" style="background: transparent; color: var(--cream); border: 1px solid rgba(166,124,82,0.2);">
+          📞 Contacto
+        </button>
+      </div>
+
+      <!-- SERVICES TAB -->
+      <div id="admin-tab-services" class="admin-tab-content">
+        <div id="admin-services-list">
+          <!-- Rendered by JS -->
+        </div>
+        <button onclick="addService()" class="mt-4 w-full py-3 border-2 border-dashed rounded-xl text-sm font-medium transition-all cursor-pointer hover:border-solid" style="border-color: rgba(166,124,82,0.3); color: var(--bronze); background: transparent;">
+          + Agregar Nuevo Servicio
+        </button>
+      </div>
+
+      <!-- BARBERS TAB -->
+      <div id="admin-tab-barbers" class="admin-tab-content hidden">
+        <div id="admin-barbers-list">
+          <!-- Rendered by JS -->
+        </div>
+        <button onclick="addBarber()" class="mt-4 w-full py-3 border-2 border-dashed rounded-xl text-sm font-medium transition-all cursor-pointer hover:border-solid" style="border-color: rgba(166,124,82,0.3); color: var(--bronze); background: transparent;">
+          + Agregar Nuevo Barbero
+        </button>
+      </div>
+
+      <!-- SCHEDULE TAB -->
+      <div id="admin-tab-schedule" class="admin-tab-content hidden">
+        <div class="admin-card">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Lun-Vie Apertura</label>
+              <input type="time" class="admin-input" id="admin-weekday-open" onchange="updateSchedule()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Lun-Vie Cierre</label>
+              <input type="time" class="admin-input" id="admin-weekday-close" onchange="updateSchedule()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Sábado Apertura</label>
+              <input type="time" class="admin-input" id="admin-saturday-open" onchange="updateSchedule()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Sábado Cierre</label>
+              <input type="time" class="admin-input" id="admin-saturday-close" onchange="updateSchedule()">
+            </div>
+            <div class="md:col-span-2">
+              <label class="text-xs text-cream/50 mb-1 block">Domingo</label>
+              <input type="text" class="admin-input" id="admin-sunday" placeholder="Cerrado" onchange="updateSchedule()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTACT TAB -->
+      <div id="admin-tab-contact" class="admin-tab-content hidden">
+        <div class="admin-card">
+          <div class="grid grid-cols-1 gap-4">
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Teléfono</label>
+              <input type="text" class="admin-input" id="admin-phone" onchange="updateContact()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Email</label>
+              <input type="email" class="admin-input" id="admin-email" onchange="updateContact()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Dirección</label>
+              <input type="text" class="admin-input" id="admin-address" onchange="updateContact()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">Instagram</label>
+              <input type="text" class="admin-input" id="admin-instagram" onchange="updateContact()">
+            </div>
+            <div>
+              <label class="text-xs text-cream/50 mb-1 block">URL AgendaPro</label>
+              <input type="url" class="admin-input" id="admin-agendapro" onchange="updateContact()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save & Reset Buttons -->
+      <div class="flex gap-4 mt-10 pb-8 sticky bottom-0 py-4" style="background: rgba(10,10,10,0.95); backdrop-filter: blur(20px);">
+        <button onclick="saveChanges()" class="flex-1 py-4 font-bold rounded-xl text-sm tracking-wider uppercase cursor-pointer transition-all hover:shadow-lg" style="background: linear-gradient(135deg, var(--bronze), var(--gold)); color: var(--void);">
+          💾 Guardar Cambios
+        </button>
+        <button onclick="resetData()" class="px-6 py-4 font-bold rounded-xl text-sm tracking-wider uppercase cursor-pointer transition-all" style="background: rgba(107,26,26,0.3); color: #ff6b6b; border: 1px solid rgba(107,26,26,0.5);">
+          🔄 Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- ═══════════════════════════════════════════
+       JAVASCRIPT — State, Auth, Animations, Admin
+       ═══════════════════════════════════════════ -->
+  <script>
+    /* ═══════════════════════════════════════════
+       UTILITY FUNCTIONS
+       ═══════════════════════════════════════════ */
+
+    // Debounce helper
+    function debounce(fn, delay) {
+      let timer;
+      return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    // Format Chilean Pesos
+    function formatCLP(amount) {
+      return '$' + Number(amount).toLocaleString('es-CL');
+    }
+
+    // Parse JWT token
+    function parseJwt(token) {
+      try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+          atob(base64).split('').map(c =>
+            '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+          ).join('')
+        );
+        return JSON.parse(jsonPayload);
+      } catch (e) {
+        console.warn('JWT parse failed:', e);
+        return null;
+      }
+    }
+
+    // Toast notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.add('show');
+      });
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
+      }, 3500);
+    }
+
+    /* ═══════════════════════════════════════════
+       STATE MANAGEMENT
+       ═══════════════════════════════════════════ */
+    const AppState = {
+      user: null,
+      isAdmin: false,
+      salonData: {},
+      editMode: false,
+      currentAdminTab: 'services'
+    };
+
+    // Initialize state from localStorage or embedded JSON
+    function initState() {
+      const saved = localStorage.getItem('otroLado_state');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          // Only restore salonData, not auth state
+          if (parsed.salonData) {
+            AppState.salonData = parsed.salonData;
+          }
+        } catch (e) {
+          console.warn('Failed to parse saved state, loading defaults');
+          loadDefaultData();
+        }
+      } else {
+        loadDefaultData();
+      }
+    }
+
+    function loadDefaultData() {
+      try {
+        AppState.salonData = JSON.parse(
+          document.getElementById('salon-data').textContent
+        );
+      } catch (e) {
+        console.error('Failed to parse embedded salon data:', e);
+      }
+    }
+
+    // Save state with debounce
+    const saveState = debounce(() => {
+      localStorage.setItem('otroLado_state', JSON.stringify({
+        salonData: AppState.salonData
+      }));
+    }, 500);
+
+    /* ═══════════════════════════════════════════
+       GOOGLE AUTHENTICATION
+       ═══════════════════════════════════════════ */
+
+    // Admin email whitelist — UPDATE THIS with actual admin emails
+    const ADMIN_EMAILS = ['admin@otroladosalon.cl']; // <!-- TODO: Update -->
+
+    function initGoogleAuth() {
+      // Check if Google Identity Services loaded
+      if (typeof google === 'undefined' || !google.accounts) {
+        console.info('Google Identity Services not available. Auth features disabled.');
+        return;
+      }
+
+      try {
+        google.accounts.id.initialize({
+          client_id: 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com', // <!-- TODO: Replace with real client ID -->
+          callback: handleCredentialResponse,
+          auto_select: false,
+        });
+
+        // Desktop sign-in button
+        const signinEl = document.getElementById('google-signin');
+        if (signinEl) {
+          google.accounts.id.renderButton(signinEl, {
+            theme: 'filled_black',
+            size: 'medium',
+            text: 'signin_with',
+            shape: 'rectangular',
+            width: 200
+          });
+        }
+
+        // Mobile sign-in button
+        const signinMobileEl = document.getElementById('google-signin-mobile');
+        if (signinMobileEl) {
+          google.accounts.id.renderButton(signinMobileEl, {
+            theme: 'filled_black',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'pill',
+            width: 280
+          });
+        }
+      } catch (e) {
+        console.warn('Google Auth init failed:', e);
+      }
+    }
+
+    function handleCredentialResponse(response) {
+      const user = parseJwt(response.credential);
+      if (!user) return;
+
+      AppState.user = {
+        name: user.name,
+        email: user.email,
+        picture: user.picture
+      };
+
+      // Check admin access
+      AppState.isAdmin = ADMIN_EMAILS.includes(user.email);
+
+      // Update UI
+      const avatarEl = document.getElementById('user-avatar');
+      const picEl = document.getElementById('user-pic');
+      const signinEl = document.getElementById('google-signin');
+
+      if (avatarEl && picEl) {
+        picEl.src = user.picture || '';
+        picEl.alt = user.name || 'User';
+        avatarEl.classList.remove('hidden');
+      }
+      if (signinEl) signinEl.classList.add('hidden');
+
+      if (AppState.isAdmin) {
+        document.getElementById('admin-toggle').classList.remove('hidden');
+        showToast(`Bienvenido, ${user.given_name || user.name}! Modo admin activado.`, 'success');
+      } else {
+        showToast(`Bienvenido, ${user.given_name || user.name}!`, 'success');
+      }
+    }
+
+    /* ═══════════════════════════════════════════
+       RENDER FUNCTIONS
+       ═══════════════════════════════════════════ */
+
+    // Render Services Grid (public view)
+    function renderServices() {
+      const grid = document.getElementById('services-grid');
+      if (!grid) return;
+
+      const services = AppState.salonData.services || [];
+
+      grid.innerHTML = services.map((service, i) => `
+        <article class="service-card" style="animation-delay: ${i * 0.1}s" role="listitem">
+          <div class="flex items-start justify-between mb-4">
+            <span class="text-3xl">${service.icon || '✂️'}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase"
+                  style="background: rgba(166,124,82,0.12); color: var(--bronze);">
+              ${service.category || 'servicio'}
+            </span>
+          </div>
+          <h3 class="font-display text-xl font-bold mb-2" style="color: var(--cream);">
+            ${service.name}
+          </h3>
+          <p class="text-cream/45 text-sm font-light mb-6 leading-relaxed">
+            ${service.description || ''}
+          </p>
+          <div class="flex items-end justify-between mt-auto">
+            <div>
+              <p class="text-2xl font-display font-bold" style="color: var(--gold);">
+                ${formatCLP(service.price)}
+              </p>
+              <p class="text-xs text-cream/35 mt-1">⏱ ${service.duration}</p>
+            </div>
+            <a href="${AppState.salonData.contact?.agendapro || '#'}"
+               target="_blank" rel="noopener"
+               class="btn-outline text-xs" aria-label="Reservar ${service.name}">
+              Reservar →
+            </a>
+          </div>
+        </article>
+      `).join('');
+
+      // Re-trigger GSAP animations for new cards
+      if (typeof gsap !== 'undefined') {
+        gsap.from('.service-card', {
+          y: 60,
+          opacity: 0,
+          stagger: 0.1,
+          duration: 0.6,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '#services',
+            start: 'top 80%',
+            toggleActions: 'play none none none'
+          }
+        });
+      }
+    }
+
+    // Render Barbers Grid (public view)
+    function renderBarbers() {
+      const grid = document.getElementById('barbers-grid');
+      if (!grid) return;
+
+      const barbers = AppState.salonData.barbers || [];
+
+      grid.innerHTML = barbers.map((barber, i) => `
+        <article class="barber-card" role="listitem" style="animation-delay: ${i * 0.15}s">
+          <div class="overflow-hidden rounded-t-xl" style="background: var(--obsidian);">
+            <img src="${barber.image}"
+                 alt="Barbero ${barber.name}"
+                 class="barber-img"
+                 loading="lazy"
+                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22%3E%3Crect fill=%22%231A1A1A%22 width=%22300%22 height=%22400%22/%3E%3Ctext x=%22150%22 y=%22200%22 fill=%22%23A67C52%22 text-anchor=%22middle%22 font-size=%2240%22%3E💈%3C/text%3E%3C/svg%3E'">
+          </div>
+          <div class="barber-info">
+            <h3 class="font-display text-lg font-bold" style="color: var(--cream);">
+              ${barber.name}
+            </h3>
+            <p class="text-sm font-medium mb-1" style="color: var(--bronze);">
+              ${barber.specialty}
+            </p>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-xs text-cream/40">
+                ${barber.experience} años de experiencia
+              </span>
+            </div>
+            <div class="barber-bio">
+              <p class="text-xs text-cream/50 font-light leading-relaxed">
+                ${barber.bio || ''}
+              </p>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Update schedule display
+    function renderSchedule() {
+      const schedule = AppState.salonData.schedule;
+      if (!schedule) return;
+
+      const weekdayEl = document.getElementById('weekday-hours');
+      const saturdayEl = document.getElementById('saturday-hours');
+      const sundayEl = document.getElementById('sunday-hours');
+
+      if (weekdayEl && schedule.weekday) {
+        weekdayEl.textContent = `${schedule.weekday.open} — ${schedule.weekday.close}`;
+      }
+      if (saturdayEl && schedule.saturday && typeof schedule.saturday === 'object') {
+        saturdayEl.textContent = `${schedule.saturday.open} — ${schedule.saturday.close}`;
+      }
+      if (sundayEl) {
+        sundayEl.textContent = typeof schedule.sunday === 'string' ? schedule.sunday : 'Cerrado';
+      }
+    }
+
+    // Update footer contact info
+    function renderContact() {
+      const contact = AppState.salonData.contact;
+      if (!contact) return;
+
+      const phoneEl = document.getElementById('footer-phone');
+      const emailEl = document.getElementById('footer-email');
+      const addressEl = document.getElementById('footer-address');
+
+      if (phoneEl) {
+        phoneEl.textContent = contact.phone;
+        phoneEl.href = `tel:${contact.phone.replace(/\s/g, '')}`;
+      }
+      if (emailEl) {
+        emailEl.textContent = contact.email;
+        emailEl.href = `mailto:${contact.email}`;
+      }
+      if (addressEl) {
+        addressEl.textContent = `📍 ${contact.address}`;
+      }
+
+      // Update all booking links
+      if (contact.agendapro) {
+        document.querySelectorAll('a[href*="agendapro"]').forEach(link => {
+          link.href = contact.agendapro;
+        });
+      }
+    }
+
+    /* ═══════════════════════════════════════════
+       ADMIN PANEL FUNCTIONS
+       ═══════════════════════════════════════════ */
+
+    function toggleAdmin() {
+      const panel = document.getElementById('admin-panel');
+      if (panel.classList.contains('hidden')) {
+        openAdmin();
+      } else {
+        closeAdmin();
+      }
+    }
+
+    function openAdmin() {
+      const panel = document.getElementById('admin-panel');
+      panel.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderAdminServices();
+      renderAdminBarbers();
+      populateAdminSchedule();
+      populateAdminContact();
+    }
+
+    function closeAdmin() {
+      document.getElementById('admin-panel').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // Admin Tab Navigation
+    function switchAdminTab(tab) {
+      AppState.currentAdminTab = tab;
+
+      // Update tab buttons
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.style.background = 'var(--bronze)';
+          btn.style.color = 'var(--void)';
+          btn.style.border = 'none';
+        } else {
+          btn.style.background = 'transparent';
+          btn.style.color = 'var(--cream)';
+          btn.style.border = '1px solid rgba(166,124,82,0.2)';
+        }
+      });
+
+      // Show/hide content
+      document.querySelectorAll('.admin-tab-content').forEach(content => {
+        content.classList.add('hidden');
+      });
+      const target = document.getElementById(`admin-tab-${tab}`);
+      if (target) target.classList.remove('hidden');
+    }
+
+    // Render Admin Services List
+    function renderAdminServices() {
+      const list = document.getElementById('admin-services-list');
+      if (!list) return;
+
+      const services = AppState.salonData.services || [];
+
+      list.innerHTML = services.map((s, i) => `
+        <div class="admin-card" data-id="${s.id}">
+          <div class="flex items-start justify-between mb-3">
+            <span class="text-2xl">${s.icon || '✂️'}</span>
+            <button onclick="deleteService('${s.id}')" class="text-xs text-red-400/60 hover:text-red-400 transition-colors cursor-pointer" aria-label="Eliminar ${s.name}">
+              🗑 Eliminar
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Nombre</label>
+              <input type="text" class="admin-input" value="${s.name}" onchange="updateService('${s.id}', 'name', this.value)">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Categoría</label>
+              <input type="text" class="admin-input" value="${s.category || ''}" onchange="updateService('${s.id}', 'category', this.value)">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Precio (CLP)</label>
+              <input type="number" class="admin-input" value="${s.price}" onchange="updateService('${s.id}', 'price', parseInt(this.value))">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Duración</label>
+              <input type="text" class="admin-input" value="${s.duration}" onchange="updateService('${s.id}', 'duration', this.value)">
+            </div>
+            <div class="md:col-span-2">
+              <label class="text-xs text-cream/40 mb-1 block">Descripción</label>
+              <input type="text" class="admin-input" value="${s.description || ''}" onchange="updateService('${s.id}', 'description', this.value)">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Ícono (emoji)</label>
+              <input type="text" class="admin-input" value="${s.icon || ''}" onchange="updateService('${s.id}', 'icon', this.value)" maxlength="4">
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Render Admin Barbers List
+    function renderAdminBarbers() {
+      const list = document.getElementById('admin-barbers-list');
+      if (!list) return;
+
+      const barbers = AppState.salonData.barbers || [];
+
+      list.innerHTML = barbers.map(b => `
+        <div class="admin-card" data-id="${b.id}">
+          <div class="flex items-center gap-4 mb-4">
+            <img src="${b.image}" alt="${b.name}" class="w-14 h-14 rounded-full object-cover border border-bronze/30"
+                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2256%22 height=%2256%22%3E%3Crect fill=%22%231A1A1A%22 width=%2256%22 height=%2256%22 rx=%2228%22/%3E%3Ctext x=%2228%22 y=%2234%22 fill=%22%23A67C52%22 text-anchor=%22middle%22 font-size=%2220%22%3E💈%3C/text%3E%3C/svg%3E'">
+            <div class="flex-1">
+              <p class="font-display font-bold" style="color: var(--cream);">${b.name}</p>
+              <p class="text-xs" style="color: var(--bronze);">${b.specialty}</p>
+            </div>
+            <button onclick="deleteBarber('${b.id}')" class="text-xs text-red-400/60 hover:text-red-400 transition-colors cursor-pointer" aria-label="Eliminar ${b.name}">
+              🗑
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Nombre</label>
+              <input type="text" class="admin-input" value="${b.name}" onchange="updateBarber('${b.id}', 'name', this.value)">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Especialidad</label>
+              <input type="text" class="admin-input" value="${b.specialty}" onchange="updateBarber('${b.id}', 'specialty', this.value)">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">Años de Experiencia</label>
+              <input type="number" class="admin-input" value="${b.experience}" onchange="updateBarber('${b.id}', 'experience', parseInt(this.value))">
+            </div>
+            <div>
+              <label class="text-xs text-cream/40 mb-1 block">URL Imagen</label>
+              <input type="url" class="admin-input" value="${b.image}" onchange="updateBarber('${b.id}', 'image', this.value)">
+            </div>
+            <div class="md:col-span-2">
+              <label class="text-xs text-cream/40 mb-1 block">Biografía</label>
+              <textarea class="admin-input" rows="2" onchange="updateBarber('${b.id}', 'bio', this.value)" style="resize:vertical;">${b.bio || ''}</textarea>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Populate schedule fields
+    function populateAdminSchedule() {
+      const s = AppState.salonData.schedule;
+      if (!s) return;
+
+      const weekdayOpen = document.getElementById('admin-weekday-open');
+      const weekdayClose = document.getElementById('admin-weekday-close');
+      const satOpen = document.getElementById('admin-saturday-open');
+      const satClose = document.getElementById('admin-saturday-close');
+      const sunday = document.getElementById('admin-sunday');
+
+      if (weekdayOpen && s.weekday) weekdayOpen.value = s.weekday.open;
+      if (weekdayClose && s.weekday) weekdayClose.value = s.weekday.close;
+      if (satOpen && s.saturday && typeof s.saturday === 'object') satOpen.value = s.saturday.open;
+      if (satClose && s.saturday && typeof s.saturday === 'object') satClose.value = s.saturday.close;
+      if (sunday) sunday.value = typeof s.sunday === 'string' ? s.sunday : 'Cerrado';
+    }
+
+    // Populate contact fields
+    function populateAdminContact() {
+      const c = AppState.salonData.contact;
+      if (!c) return;
+
+      const fields = {
+        'admin-phone': c.phone,
+        'admin-email': c.email,
+        'admin-address': c.address,
+        'admin-instagram': c.instagram,
+        'admin-agendapro': c.agendapro
+      };
+
+      Object.entries(fields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || '';
+      });
+    }
+
+    // CRUD: Services
+    function addService() {
+      const newService = {
+        id: `srv_${Date.now()}`,
+        name: 'Nuevo Servicio',
+        description: 'Descripción del servicio',
+        price: 10000,
+        duration: '30 min',
+        category: 'otro',
+        icon: '✂️'
+      };
+      AppState.salonData.services.push(newService);
+      renderAdminServices();
+      showToast('Servicio agregado', 'success');
+    }
+
+    function deleteService(id) {
+      if (!confirm('¿Eliminar este servicio?')) return;
+      AppState.salonData.services = AppState.salonData.services.filter(s => s.id !== id);
+      renderAdminServices();
+      showToast('Servicio eliminado', 'warning');
+    }
+
+    function updateService(id, field, value) {
+      const service = AppState.salonData.services.find(s => s.id === id);
+      if (service) service[field] = value;
+    }
+
+    // CRUD: Barbers
+    function addBarber() {
+      const newBarber = {
+        id: `barber_${Date.now()}`,
+        name: 'Nuevo Barbero',
+        specialty: 'Especialidad',
+        experience: 1,
+        image: '',
+        bio: 'Biografía del barbero'
+      };
+      AppState.salonData.barbers.push(newBarber);
+      renderAdminBarbers();
+      showToast('Barbero agregado', 'success');
+    }
+
+    function deleteBarber(id) {
+      if (!confirm('¿Eliminar este barbero?')) return;
+      AppState.salonData.barbers = AppState.salonData.barbers.filter(b => b.id !== id);
+      renderAdminBarbers();
+      showToast('Barbero eliminado', 'warning');
+    }
+
+    function updateBarber(id, field, value) {
+      const barber = AppState.salonData.barbers.find(b => b.id === id);
+      if (barber) barber[field] = value;
+    }
+
+    // Update Schedule
+    function updateSchedule() {
+      AppState.salonData.schedule = {
+        weekday: {
+          open: document.getElementById('admin-weekday-open')?.value || '10:00',
+          close: document.getElementById('admin-weekday-close')?.value || '20:00'
+        },
+        saturday: {
+          open: document.getElementById('admin-saturday-open')?.value || '10:00',
+          close: document.getElementById('admin-saturday-close')?.value || '18:00'
+        },
+        sunday: document.getElementById('admin-sunday')?.value || 'Cerrado'
+      };
+    }
+
+    // Update Contact
+    function updateContact() {
+      AppState.salonData.contact = {
+        phone: document.getElementById('admin-phone')?.value || '',
+        email: document.getElementById('admin-email')?.value || '',
+        address: document.getElementById('admin-address')?.value || '',
+        instagram: document.getElementById('admin-instagram')?.value || '',
+        agendapro: document.getElementById('admin-agendapro')?.value || ''
+      };
+    }
+
+    // Save all changes
+    function saveChanges() {
+      saveState();
+      renderServices();
+      renderBarbers();
+      renderSchedule();
+      renderContact();
+      showToast('¡Cambios guardados exitosamente!', 'success');
+    }
+
+    // Reset to original embedded data
+    function resetData() {
+      if (!confirm('¿Restaurar todos los datos a los valores originales? Esto eliminará todos los cambios.')) return;
+      localStorage.removeItem('otroLado_state');
+      loadDefaultData();
+      renderServices();
+      renderBarbers();
+      renderSchedule();
+      renderContact();
+      // Refresh admin if open
+      if (!document.getElementById('admin-panel').classList.contains('hidden')) {
+        renderAdminServices();
+        renderAdminBarbers();
+        populateAdminSchedule();
+        populateAdminContact();
+      }
+      showToast('Datos restaurados a los valores originales', 'warning');
+    }
+
+    /* ═══════════════════════════════════════════
+       MOBILE MENU
+       ═══════════════════════════════════════════ */
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      menu.classList.toggle('active');
+      document.body.style.overflow = menu.classList.contains('active') ? 'hidden' : '';
+    }
+
+    /* ═══════════════════════════════════════════
+       GSAP ANIMATIONS
+       ═══════════════════════════════════════════ */
+    function initAnimations() {
+      if (typeof gsap === 'undefined') {
+        console.warn('GSAP not loaded, animations skipped.');
+        return;
+      }
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      // ── Hero Entrance Timeline ──
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      // Zoom-in on hero background
+      gsap.from('.hero-bg', {
+        scale: 1.3,
+        duration: 2.5,
+        ease: 'power2.out'
+      });
+
+      heroTl
+        .from('.hero-logo', {
+          y: -80,
+          opacity: 0,
+          scale: 0.6,
+          duration: 1.2,
+        })
+        .from('.hero-title', {
+          y: 60,
+          opacity: 0,
+          duration: 1,
+          ease: 'power2.out'
+        }, '-=0.7')
+        .from('.hero-subtitle', {
+          y: 40,
+          opacity: 0,
+          duration: 0.8,
+        }, '-=0.6')
+        .from('.hero-cta', {
+          y: 40,
+          opacity: 0,
+          scale: 0.9,
+          duration: 0.8,
+        }, '-=0.4')
+        .from('.hero-scroll', {
+          opacity: 0,
+          duration: 1,
+        }, '-=0.2');
+
+      // ── Parallax Hero Background ──
+      gsap.to('.hero-bg', {
+        yPercent: 40,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5
+        }
+      });
+
+      // ── Service Cards Stagger ──
+      gsap.from('.service-card', {
+        y: 80,
+        opacity: 0,
+        stagger: 0.12,
+        duration: 0.7,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#services',
+          start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      });
+
+      // ── Barber Cards Stagger ──
+      gsap.from('.barber-card', {
+        y: 100,
+        opacity: 0,
+        stagger: 0.15,
+        duration: 0.8,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#barbers',
+          start: 'top 75%',
+          toggleActions: 'play none none reverse'
+        }
+      });
+
+      // ── Schedule Cards ──
+      gsap.from('.schedule-card', {
+        y: 60,
+        opacity: 0,
+        stagger: 0.15,
+        duration: 0.6,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#schedule',
+          start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      });
+
+      // ── CTA Section ──
+      gsap.from('.cta-title', {
+        y: 80,
+        opacity: 0,
+        duration: 1,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#cta',
+          start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      });
+
+      gsap.from('.cta-button', {
+        y: 40,
+        opacity: 0,
+        scale: 0.9,
+        duration: 0.8,
+        delay: 0.3,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '#cta',
+          start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      });
+
+      // ── Section Headers ──
+      gsap.utils.toArray('.section-label, .section-divider').forEach(el => {
+        gsap.from(el, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 90%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      });
+    }
+
+    /* ═══════════════════════════════════════════
+       NAVBAR SCROLL BEHAVIOR
+       ═══════════════════════════════════════════ */
+    function initNavbar() {
+      const navbar = document.getElementById('navbar');
+      let lastScroll = 0;
+
+      window.addEventListener('scroll', () => {
+        const currentScroll = window.pageYOffset;
+
+        if (currentScroll > 80) {
+          navbar.classList.add('scrolled');
+        } else {
+          navbar.classList.remove('scrolled');
+        }
+
+        lastScroll = currentScroll;
+      }, { passive: true });
+    }
+
+    /* ═══════════════════════════════════════════
+       KEYBOARD SHORTCUTS & HASH ROUTING
+       ═══════════════════════════════════════════ */
+    function initKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        // Ctrl+Shift+A → Toggle Admin
+        if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+          e.preventDefault();
+          // Allow admin access via shortcut (for development or if auth is not configured)
+          AppState.isAdmin = true;
+          document.getElementById('admin-toggle').classList.remove('hidden');
+          toggleAdmin();
+          showToast('Modo admin activado via atajo', 'warning');
+        }
+
+        // Escape → Close panels
+        if (e.key === 'Escape') {
+          const admin = document.getElementById('admin-panel');
+          if (!admin.classList.contains('hidden')) {
+            closeAdmin();
+          }
+          const menu = document.getElementById('mobile-menu');
+          if (menu.classList.contains('active')) {
+            toggleMobileMenu();
+          }
+        }
+      });
+    }
+
+    function initHashRouting() {
+      function checkHash() {
+        if (window.location.hash === '#admin' || window.location.hash === '#/admin') {
+          AppState.isAdmin = true;
+          document.getElementById('admin-toggle').classList.remove('hidden');
+          openAdmin();
+        }
+      }
+
+      window.addEventListener('hashchange', checkHash);
+      checkHash(); // Check on load
+    }
+
+    /* ═══════════════════════════════════════════
+       SMOOTH SCROLL FOR ANCHOR LINKS
+       ═══════════════════════════════════════════ */
+    function initSmoothScroll() {
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+          const href = this.getAttribute('href');
+          if (href === '#' || href === '#admin' || href === '#/admin') return;
+
+          const target = document.querySelector(href);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }
+        });
+      });
+    }
+
+    /* ═══════════════════════════════════════════
+       LOADING SCREEN
+       ═══════════════════════════════════════════ */
+    function hideLoader() {
+      const loader = document.getElementById('loader');
+      if (loader) {
+        setTimeout(() => {
+          loader.classList.add('hide');
+          setTimeout(() => loader.remove(), 600);
+        }, 800);
+      }
+    }
+
+    /* ═══════════════════════════════════════════
+       INITIALIZATION — APP ENTRY POINT
+       ═══════════════════════════════════════════ */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set current year
+      const yearEl = document.getElementById('current-year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      // 1. Initialize State
+      initState();
+
+      // 2. Render all sections
+      renderServices();
+      renderBarbers();
+      renderSchedule();
+      renderContact();
+
+      // 3. Initialize features
+      initNavbar();
+      initSmoothScroll();
+      initKeyboardShortcuts();
+      initHashRouting();
+
+      // 4. Google Auth (graceful if unavailable)
+      setTimeout(() => initGoogleAuth(), 500);
+
+      // 5. GSAP Animations (after render)
+      setTimeout(() => initAnimations(), 100);
+
+      // 6. Hide loading screen
+      hideLoader();
+    });
+  </script>
+</body>
+</html>
+
+<!--
+╔══════════════════════════════════════════════════════════════╗
+║                    📖 ADMIN GUIDE                           ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  How to Edit Content:                                        ║
+║  1. Log in with admin Google account, OR                     ║
+║  2. Access /#admin in the URL, OR                            ║
+║  3. Press Ctrl+Shift+A                                       ║
+║  4. Edit services, barbers, schedule, contact directly       ║
+║  5. Click "Guardar Cambios"                                  ║
+║  6. Changes persist in browser localStorage                  ║
+║                                                              ║
+║  How to Deploy:                                              ║
+║  1. Upload index.html to any web host                        ║
+║  2. Recommended: Firebase Hosting, Vercel, Netlify           ║
+║  3. Ensure HTTPS is enabled for Google Auth                  ║
+║  4. Update Google OAuth redirect URIs to match domain        ║
+║                                                              ║
+║  Maintenance:                                                ║
+║  - Update prices seasonally via admin panel                  ║
+║  - Add new barbers via admin panel                           ║
+║  - Check AgendaPro URL quarterly                             ║
+║  - To reset all edits: click Reset in admin panel            ║
+║    or run: localStorage.removeItem('otroLado_state')         ║
+║                                                              ║
+║  Tech Stack:                                                 ║
+║  - Tailwind CSS v4 (browser CDN)                             ║
+║  - GSAP 3.12 + ScrollTrigger                                 ║
+║  - Google Identity Services                                  ║
+║  - Vanilla JavaScript (no framework)                         ║
+║  - localStorage for persistence                              ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+-->
